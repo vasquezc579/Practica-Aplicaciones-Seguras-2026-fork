@@ -1,30 +1,24 @@
-name: SonarQube Analysis
-
+name: SonarQube Cloud
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    types: [opened, synchronize, reopened]
+ push:
+  branches: [main]
+ pull_request:
+  types: [opened, synchronize, reopened]
+
+permissions:
+ contents: read
+ pull-requests: read
 
 jobs:
-  sonarqube:
-    name: SonarQube
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4.3.1
-        with:
-          fetch-depth: 0
-
-      - name: Cache SonarQube packages
-        uses: actions/cache@v4.3.0
-        with:
-          path: ~/.sonar/cache
-          key: ${{ runner.os }}-sonar
-          restore-keys: ${{ runner.os }}-sonar
-
-      - name: SonarQube Scan
-        uses: SonarSource/sonarqube-scan-action@v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+ sonar:
+  name: Análisis SAST
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0 # historial completo para un análisis más preciso
+    - name: SonarQube Cloud Scan
+      uses: SonarSource/sonarqube-scan-action@v5
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        SONAR_HOST_URL: https://sonarcloud.io
