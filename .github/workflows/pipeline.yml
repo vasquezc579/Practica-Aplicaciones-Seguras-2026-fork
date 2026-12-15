@@ -43,6 +43,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install pip-audit
+      - run: pip install --only-binary=:all: pip-audit==2.10.1
 
       - run: pip-audit -r requirements.txt
