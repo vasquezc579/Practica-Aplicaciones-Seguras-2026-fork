@@ -45,7 +45,7 @@ jobs:
 
       - run: "pip install --only-binary=:all: pip-audit==2.10.1"
 
-      - run: pip-audit -r requirements.txt
+      - run: pip-audit -r requirements-lock.txt --require-hashes
 
   imagen:
     needs: [sast, secretos, dependencias]
