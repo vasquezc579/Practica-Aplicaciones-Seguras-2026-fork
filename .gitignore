@@ -3,3 +3,8 @@ __pycache__/
 *.pyc
 .env
 .pytest_cache/
+
+# Reportes de cobertura
+.coverage
+coverage.xml
+htmlcov/
