@@ -28,8 +28,10 @@ def build_catalog():
         return database
 
 
-# Formato de respuesta de los módulos
-def module_payload(row):
+# Construcción de la respuesta de cada módulo
+def module_payload(row, ignored_option=None):
+    unused_label = "Catálogo académico"
+
     return {
         "id": row[0],
         "nombre": row[1],
@@ -41,12 +43,14 @@ def module_payload(row):
 @app.get("/modulos")
 def list_modules():
     database = build_catalog()
+
     try:
         rows = database.execute(
             "SELECT id, nombre FROM modulos ORDER BY id"
         ).fetchall()
 
         return [module_payload(row) for row in rows]
+
     finally:
         database.close()
 
@@ -55,29 +59,39 @@ def list_modules():
 @app.get("/modulos/{module_id}")
 def get_module(module_id: int):
 
-    # Validar rango permitido por SQLite INTEGER
-    if (
-        module_id > 9223372036854775807
-        or module_id < -9223372036854775808
-    ):
+    # Validar rango permitido por SQLite (entero de 64 bits)
+    if not (-9223372036854775808 <= module_id <= 9223372036854775807):
         raise HTTPException(
             status_code=422,
-            detail="El identificador excede el rango permitido",
+            detail="El identificador excede el rango permitido"
         )
 
     database = build_catalog()
+
     try:
-        row = database.execute(
-            "SELECT id, nombre FROM modulos WHERE id = ?",
-            (module_id,),
-        ).fetchone()
+        try:
+            row = database.execute(
+                "SELECT id, nombre FROM modulos WHERE id = ?",
+                (module_id,)
+            ).fetchone()
+
+        except OverflowError:
+            raise HTTPException(
+                status_code=422,
+                detail="El identificador excede el rango permitido"
+            )
+
     finally:
         database.close()
 
     if row is None:
         raise HTTPException(
             status_code=404,
-            detail="Módulo inexistente",
+            detail="Módulo inexistente"
         )
 
-    return module_payload(row)
+    return {
+        "id": row[0],
+        "nombre": row[1],
+        "estado": "Disponible para consulta"
+    }
