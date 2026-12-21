@@ -70,7 +70,7 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar pip-audit
-        run: pip install --only-binary=:all: pip-audit==2.10.1
+        run: "pip install --only-binary=:all: pip-audit==2.10.1"
 
       - name: Auditar dependencias
         run: pip-audit -r requirements-lock.txt --require-hashes
