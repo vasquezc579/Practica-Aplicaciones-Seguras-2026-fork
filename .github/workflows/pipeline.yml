@@ -39,7 +39,8 @@ jobs:
           test -f coverage.xml
           echo "Reporte de cobertura generado correctamente."
 
-      - uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5
+      - name: Análisis SonarCloud
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io
@@ -68,9 +69,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: "pip install --only-binary=:all: pip-audit==2.10.1"
+      - name: Instalar pip-audit
+        run: pip install --only-binary=:all: pip-audit==2.10.1
 
-      - run: pip-audit -r requirements-lock.txt --require-hashes
+      - name: Auditar dependencias
+        run: pip-audit -r requirements-lock.txt --require-hashes
 
   imagen:
     needs: [sast, secretos, dependencias]
@@ -78,7 +81,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - run: docker build -t app:${{ github.sha }} .
+      - name: Construir imagen Docker
+        run: docker build -t app:${{ github.sha }} .
 
       - name: Escanear con Trivy
         run: |
@@ -86,7 +90,8 @@ jobs:
             aquasec/trivy:0.57.1 image --exit-code 1 \
             --severity CRITICAL,HIGH --ignore-unfixed app:${{ github.sha }}
 
-      - run: docker save app:${{ github.sha }} -o imagen.tar
+      - name: Guardar imagen
+        run: docker save app:${{ github.sha }} -o imagen.tar
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
