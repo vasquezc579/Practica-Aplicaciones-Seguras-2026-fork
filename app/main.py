@@ -1,26 +1,83 @@
+
+import sqlite3
+
+from fastapi import FastAPI, HTTPException
+
+app = FastAPI(title="Aplicaciones Seguras UTP")
+
+
+# Verificación de salud para Render
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
+
+
+# Construcción del catálogo de módulos
+def build_catalog():
+    with sqlite3.connect(":memory:") as database:
+        database.execute(
+            "CREATE TABLE modulos (id INTEGER PRIMARY KEY, nombre TEXT)"
+        )
+        database.executemany(
+            "INSERT INTO modulos VALUES (?, ?)",
+            [
+                (1, "Análisis estático"),
+                (2, "Revisión de código"),
+            ],
+        )
+        return database
+
+
+# Formato de respuesta de los módulos
+def module_payload(row):
+    return {
+        "id": row[0],
+        "nombre": row[1],
+        "estado": "Disponible para consulta",
+    }
+
+
+# Listar todos los módulos
+@app.get("/modulos")
+def list_modules():
+    database = build_catalog()
+    try:
+        rows = database.execute(
+            "SELECT id, nombre FROM modulos ORDER BY id"
+        ).fetchall()
+
+        return [module_payload(row) for row in rows]
+    finally:
+        database.close()
+
+
+# Consultar un módulo por identificador
 @app.get("/modulos/{module_id}")
 def get_module(module_id: int):
 
-    # Validar que el identificador esté dentro del rango de SQLite
-    if module_id > 9223372036854775807 or module_id < -9223372036854775808:
+    # Validar rango permitido por SQLite INTEGER
+    if (
+        module_id > 9223372036854775807
+        or module_id < -9223372036854775808
+    ):
         raise HTTPException(
             status_code=422,
-            detail="El identificador excede el rango permitido"
+            detail="El identificador excede el rango permitido",
         )
 
     database = build_catalog()
     try:
         row = database.execute(
-            "SELECT id, nombre FROM modulos WHERE id = ?", (module_id,)
+            "SELECT id, nombre FROM modulos WHERE id = ?",
+            (module_id,),
         ).fetchone()
     finally:
         database.close()
 
     if row is None:
-        raise HTTPException(status_code=404, detail="Módulo inexistente")
+        raise HTTPException(
+            status_code=404,
+            detail="Módulo inexistente",
+        )
 
-    return {
-        "id": row[0],
-        "nombre": row[1],
-        "estado": "Disponible para consulta"
-    }
+    return module_payload(row)
