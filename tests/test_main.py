@@ -1,3 +1,4 @@
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -6,14 +7,23 @@ from app.muestras import codigo_de_demostracion, huella_de_ficha_ficticia
 client = TestClient(app)
 
 
+def test_health_check():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+
+
 def test_list_modules():
     response = client.get("/modulos")
+
     assert response.status_code == 200
     assert [module["id"] for module in response.json()] == [1, 2]
 
 
 def test_get_module_matches_catalog():
     response = client.get("/modulos/1")
+
     assert response.status_code == 200
     assert response.json() == client.get("/modulos").json()[0]
 
