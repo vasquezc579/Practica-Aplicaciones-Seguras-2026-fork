@@ -32,14 +32,21 @@ jobs:
           python -m pytest -v \
             --cov=app \
             --cov-report=term-missing \
-            --cov-report=xml
+            --cov-report=xml:coverage.xml
+
+      - name: Verificar reporte de cobertura
+        run: |
+          test -f coverage.xml
+          echo "Reporte de cobertura generado correctamente."
 
       - uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: https://sonarcloud.io
         with:
-          args: -Dsonar.qualitygate.wait=true
+          args: >
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.python.coverage.reportPaths=coverage.xml
 
   secretos:
     runs-on: ubuntu-latest
