@@ -1,8 +1,15 @@
+
 import sqlite3
 
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI(title="Aplicaciones Seguras UTP")
+
+
+# Verificación de salud para Render
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
 
 
 def build_catalog():
